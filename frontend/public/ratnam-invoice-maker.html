@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1e1e1e">
+<title>RATNAM INVOICE MAKER</title>
+<style>
+  :root {
+    --bg: #1e1e1e; --panel: #262626; --line: #3a3a3a;
+    --text: #eaeaea; --muted: #9a9a9a; --accent: #8e1b5f; --accent2: #b0287a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", "Latha", "Nirmala UI", Arial, sans-serif; background: var(--bg); color: var(--text); }
+  header { background: #161616; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); flex-wrap: wrap; gap: 10px; }
+  header h1 { font-size: 18px; margin: 0; color: var(--accent2); }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tab { background: var(--panel); border: 1px solid var(--line); color: var(--text); padding: 8px 14px; border-radius: 6px; cursor: pointer; }
+  .tab.active { background: var(--accent); border-color: var(--accent); }
+  .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding: 18px; }
+  @media (max-width: 1000px) { .wrap { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .panel h2 { font-size: 15px; margin: 0 0 12px; color: var(--accent2); }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 3px; }
+  input, select, textarea { width: 100%; background: #1a1a1a; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 8px; font-size: 14px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  table.items { width: 100%; border-collapse: collapse; margin-top: 6px; }
+  table.items th { background: var(--accent); color: #fff; font-size: 12px; padding: 6px; text-align: left; }
+  table.items td { padding: 4px; border-bottom: 1px solid var(--line); }
+  table.items input { padding: 6px; font-size: 13px; }
+  .btn { background: var(--accent); color: #fff; border: none; padding: 9px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; margin: 4px 4px 4px 0; }
+  .btn:hover { background: var(--accent2); }
+  .btn.ghost { background: transparent; border: 1px solid var(--accent); }
+  .btn.danger { background: #7a2020; }
+  .btn.small { padding: 4px 8px; font-size: 12px; }
+  .totals { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
+  .totals div { display: flex; justify-content: space-between; padding: 4px 0; font-size: 14px; }
+  .totals .grand { color: var(--accent2); font-weight: bold; font-size: 16px; }
+  .preview-wrap { background: #fff; border-radius: 8px; padding: 10px; overflow: auto; }
+  .invoice { background: #fff; color: #111; font-family: "Segoe UI", "Latha", "Nirmala UI", Arial, sans-serif; width: 100%; max-width: 800px; margin: auto; padding: 24px; }
+  .inv-head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid var(--accent); padding-bottom: 12px; }
+  .inv-head .co h2 { margin: 0; color: #222; font-size: 22px; }
+  .inv-head .co p { margin: 2px 0; font-size: 12px; color: #444; }
+  .inv-head .meta { text-align: right; }
+  .inv-head .meta .title { color: var(--accent); font-size: 26px; font-weight: bold; }
+  .inv-head .meta p { margin: 2px 0; font-size: 13px; }
+  .inv-head img.logo { max-height: 70px; max-width: 120px; margin-right: 12px; }
+  .billto { margin: 14px 0; font-size: 14px; }
+  table.inv { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.inv th { background: var(--accent); color: #fff; padding: 7px; text-align: left; }
+  table.inv td { border: 1px solid #ddd; padding: 6px; }
+  table.inv td.r, table.inv th.r { text-align: right; }
+  .inv-foot { display: flex; justify-content: space-between; margin-top: 14px; font-size: 13px; }
+  .inv-foot .bank { width: 55%; }
+  .inv-foot .sum { width: 40%; }
+  .inv-foot .sum div { display: flex; justify-content: space-between; padding: 3px 0; }
+  .inv-foot .sum .due { color: var(--accent); font-weight: bold; border-top: 1px solid #999; margin-top: 4px; padding-top: 4px; }
+  .note { font-size: 11px; color: #666; margin-top: 16px; text-align: center; }
+  .list-item { display: flex; justify-content: space-between; align-items: center; background: #1a1a1a; border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; margin-bottom: 6px; font-size: 13px; gap: 12px; }
+  .list-item > span:first-child { overflow-wrap: anywhere; }
+  .hidden { display: none !important; }
+  @media print {
+    body * { visibility: hidden; }
+    #printArea, #printArea * { visibility: visible; }
+    #printArea { position: absolute; left: 0; top: 0; width: 100%; }
+    .invoice { box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>RATNAM INVOICE MAKER</h1>
+  <div class="tabs">
+    <button class="tab" data-mode="box">📦 Box + Price</button>
+    <button class="tab active" data-mode="bag">🛍 Bag + Weight + Price</button>
+    <button class="tab" data-tab="list">📂 Saved</button>
+  </div>
+</header>
+
+<div class="wrap" id="mainView">
+  <div class="panel" id="editor">
+    <h2 id="editorTitle">Bag + Weight + Price இன்வாய்ஸ்</h2>
+    <div class="row">
+      <div><label for="invNo">Invoice No</label><input id="invNo"></div>
+      <div><label for="invDate">Date</label><input type="date" id="invDate"></div>
+    </div>
+    <label for="coName">Company Name</label><input id="coName" value="RATNAM INTERNATIONAL PVT LTD">
+    <label for="coAddr">Address</label><input id="coAddr" value="202, PRINCE STREET, COLOMBO 11">
+    <label for="coEmail">Email</label><input id="coEmail" value="ratnaminternationalpvtltd@gmail.com">
+    <label for="logo">Logo (optional)</label><input type="file" id="logo" accept="image/*">
+    <label for="billTo">Bill To</label><input id="billTo" placeholder="வாடிக்கையாளர் பெயர்">
+
+    <h2 style="margin-top:16px">Items</h2>
+    <table class="items" id="itemsTable">
+      <thead><tr id="itemsHead"></tr></thead>
+      <tbody></tbody>
+    </table>
+    <button class="btn ghost small" id="addItem">+ வரிசை சேர்</button>
+
+    <h2 style="margin-top:16px">Extra Charges</h2>
+    <div id="extras"></div>
+    <button class="btn ghost small" id="addExtra">+ கூடுதல் கட்டணம்</button>
+
+    <div class="row" style="margin-top:12px">
+      <div><label for="paid">Paid Amount</label><input type="number" id="paid" value="0" step="0.01"></div>
+      <div><label for="currency">Currency</label><input id="currency" value="LKR"></div>
+    </div>
+
+    <h2 style="margin-top:16px">Payment Info</h2>
+    <div class="row3">
+      <div><label for="accNo">Account No</label><input id="accNo" value="1100063028"></div>
+      <div><label for="accName">Account Name</label><input id="accName" value="K.Ketheeswaran"></div>
+      <div><label for="bank">Bank</label><input id="bank" value="Commercial Bank"></div>
+    </div>
+
+    <div style="margin-top:14px">
+      <button class="btn" id="saveBtn">💾 சேவ்</button>
+      <button class="btn ghost" id="newBtn">🆕 புதிது</button>
+      <button class="btn ghost" id="printBtn">🖨 பிரிண்ட்</button>
+      <button class="btn ghost" id="pdfBtn">📄 PDF</button>
+      <button class="btn ghost" id="shareBtn">📤 ஷேர்</button>
+      <button class="btn ghost" id="jsonBtn">⬇ Backup</button>
+    </div>
+  </div>
+
+  <div>
+    <div class="preview-wrap" id="printArea"><div class="invoice" id="invoicePreview"></div></div>
+  </div>
+</div>
+
+<div class="wrap hidden" id="listView" style="grid-template-columns:1fr">
+  <div class="panel">
+    <h2>சேமிக்கப்பட்ட இன்வாய்ஸ்கள்</h2>
+    <input id="search" placeholder="தேடு (எண், வாடிக்கையாளர்)">
+    <div id="savedList" style="margin-top:10px"></div>
+    <label for="restoreFile" style="margin-top:14px">Backup Restore (JSON)</label>
+    <input type="file" id="restoreFile" accept=".json,application/json">
+  </div>
+</div>
+
+<script>
+const MODES = {
+  box: {
+    title: "Box + Price இன்வாய்ஸ்",
+    cols: [
+      { key: "desc", label: "Description", type: "text" },
+      { key: "boxes", label: "Boxes", type: "number", num: true },
+      { key: "pricePerBox", label: "Price / Box", type: "number", num: true }
+    ],
+    lineTotal: r => (+r.boxes || 0) * (+r.pricePerBox || 0),
+    headers: ["Description", "Boxes", "Price / Box", "Total"],
+    defaultItem: { desc: "", boxes: 0, pricePerBox: 0 }
+  },
+  bag: {
+    title: "Bag + Weight + Price இன்வாய்ஸ்",
+    cols: [
+      { key: "desc", label: "Description", type: "text" },
+      { key: "bags", label: "Bags", type: "number", num: true },
+      { key: "weight", label: "Weight (KG)", type: "number", num: true },
+      { key: "pricePerKg", label: "Price / KG", type: "number", num: true }
+    ],
+    lineTotal: r => (+r.weight || 0) * (+r.pricePerKg || 0),
+    headers: ["Description", "Bags", "Weight (KG)", "Price / KG", "Total"],
+    defaultItem: { desc: "", bags: 0, weight: 0, pricePerKg: 0 }
+  }
+};
+
+function nextInvNo() {
+  const last = Number.parseInt(localStorage.getItem("ratnam_lastno") || "8109339", 10);
+  return "XINU" + (last + 1);
+}
+
+function freshState(mode) {
+  return {
+    id: null, mode,
+    invNo: nextInvNo(),
+    date: new Date().toISOString().slice(0, 10),
+    company: { name: "RATNAM INTERNATIONAL PVT LTD", address: "202, PRINCE STREET, COLOMBO 11", email: "ratnaminternationalpvtltd@gmail.com", logo: "" },
+    billTo: "",
+    items: [{ ...MODES[mode].defaultItem, desc: "B.ONION" }],
+    extras: [],
+    paid: 0,
+    currency: "LKR",
+    payment: { accNo: "1100063028", accName: "K.Ketheeswaran", bank: "Commercial Bank" }
+  };
+}
+
+let currentMode = "bag";
+let state = freshState(currentMode);
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char]);
+}
+
+function fmt(n) {
+  return (Math.round((+n || 0) * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function totals() {
+  const sub = state.items.reduce((sum, row) => sum + MODES[state.mode].lineTotal(row), 0);
+  const ext = state.extras.reduce((sum, extra) => sum + (+extra.amount || 0), 0);
+  const total = sub + ext;
+  return { sub, ext, total, due: total - (+state.paid || 0) };
+}
+
+function renderEditor() {
+  const mode = MODES[state.mode];
+  document.getElementById("editorTitle").textContent = mode.title;
+  document.getElementById("invNo").value = state.invNo;
+  document.getElementById("invDate").value = state.date;
+  document.getElementById("coName").value = state.company.name;
+  document.getElementById("coAddr").value = state.company.address;
+  document.getElementById("coEmail").value = state.company.email;
+  document.getElementById("billTo").value = state.billTo;
+  document.getElementById("paid").value = state.paid;
+  document.getElementById("currency").value = state.currency;
+  document.getElementById("accNo").value = state.payment.accNo;
+  document.getElementById("accName").value = state.payment.accName;
+  document.getElementById("bank").value = state.payment.bank;
+
+  document.getElementById("itemsHead").innerHTML =
+    mode.headers.map(header => `<th>${escapeHtml(header)}</th>`).join("") + "<th></th>";
+
+  const tbody = document.querySelector("#itemsTable tbody");
+  tbody.replaceChildren();
+  state.items.forEach((row, index) => {
+    const tr = document.createElement("tr");
+    const cells = mode.cols.map(column =>
+      `<td><input data-i="${index}" data-k="${column.key}" type="${column.type}" value="${escapeHtml(row[column.key])}" ${column.num ? 'step="0.01"' : ""}></td>`
+    ).join("");
+    tr.innerHTML = `${cells}<td data-line-total="${index}" style="text-align:right">${fmt(mode.lineTotal(row))}</td><td style="text-align:right"><button class="btn danger small" data-del="${index}" aria-label="Remove item">✕</button></td>`;
+    tbody.appendChild(tr);
+  });
+
+  const extras = document.getElementById("extras");
+  extras.innerHTML = state.extras.map((extra, index) => `
+    <div class="row" style="margin-bottom:6px">
+      <input data-ex="${index}" data-k="label" placeholder="விளக்கம்" value="${escapeHtml(extra.label)}">
+      <div style="display:flex;gap:6px"><input data-ex="${index}" data-k="amount" type="number" step="0.01" value="${escapeHtml(extra.amount)}">
+      <button class="btn danger small" data-exdel="${index}" aria-label="Remove charge">✕</button></div>
+    </div>`).join("");
+  renderPreview();
+}
+
+document.getElementById("mainView").addEventListener("input", event => {
+  const target = event.target;
+  if (target.dataset.i !== undefined) {
+    const rowIndex = Number(target.dataset.i);
+    state.items[rowIndex][target.dataset.k] = target.type === "number" ? Number(target.value) : target.value;
+    document.querySelector(`[data-line-total="${rowIndex}"]`).textContent = fmt(MODES[state.mode].lineTotal(state.items[rowIndex]));
+    renderPreview();
+    return;
+  }
+  if (target.dataset.ex !== undefined) {
+    state.extras[Number(target.dataset.ex)][target.dataset.k] = target.type === "number" ? Number(target.value) : target.value;
+    renderPreview();
+    return;
+  }
+  const map = {
+    invNo: "invNo", invDate: "date", coName: ["company", "name"],
+    coAddr: ["company", "address"], coEmail: ["company", "email"],
+    billTo: "billTo", paid: "paid", currency: "currency",
+    accNo: ["payment", "accNo"], accName: ["payment", "accName"], bank: ["payment", "bank"]
+  };
+  const key = map[target.id];
+  if (!key) return;
+  if (Array.isArray(key)) state[key[0]][key[1]] = target.value;
+  else state[key] = target.id === "paid" ? Number(target.value) : target.value;
+  renderPreview();
+});
+
+document.getElementById("mainView").addEventListener("click", event => {
+  const target = event.target;
+  if (target.dataset.del !== undefined) {
+    state.items.splice(Number(target.dataset.del), 1);
+    renderEditor();
+  }
+  if (target.dataset.exdel !== undefined) {
+    state.extras.splice(Number(target.dataset.exdel), 1);
+    renderEditor();
+  }
+});
+
+document.getElementById("addItem").onclick = () => {
+  state.items.push({ ...MODES[state.mode].defaultItem });
+  renderEditor();
+};
+document.getElementById("addExtra").onclick = () => {
+  state.extras.push({ label: "", amount: 0 });
+  renderEditor();
+};
+
+document.getElementById("logo").addEventListener("change", event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    state.company.logo = reader.result;
+    renderPreview();
+  };
+  reader.readAsDataURL(file);
+});
+
+function renderPreview() {
+  const mode = MODES[state.mode];
+  const amount = totals();
+  const logo = state.company.logo ? `<img class="logo" src="${escapeHtml(state.company.logo)}" alt="Company logo">` : "";
+  const rows = state.items.map((row, index) => {
+    const cells = mode.cols.map(column => {
+      const value = row[column.key];
+      return `<td class="${column.num ? "r" : ""}">${column.num ? fmt(value) : escapeHtml(value || "")}</td>`;
+    }).join("");
+    return `<tr><td>${index + 1}</td>${cells}<td class="r">${fmt(mode.lineTotal(row))}</td></tr>`;
+  }).join("");
+
+  const headers = `<th>#</th>` + mode.headers.slice(0, -1).map((header, index) =>
+    `<th class="${index > 0 ? "r" : ""}">${escapeHtml(header)}</th>`).join("") + `<th class="r">Total</th>`;
+  const extraRows = state.extras.map(extra =>
+    `<div><span>${escapeHtml(extra.label || "-")}</span><span>${fmt(extra.amount)}</span></div>`
+  ).join("");
+
+  document.getElementById("invoicePreview").innerHTML = `
+    <div class="inv-head">
+      <div style="display:flex;align-items:center">${logo}
+        <div class="co"><h2>${escapeHtml(state.company.name)}</h2><p>${escapeHtml(state.company.address)}</p><p>${escapeHtml(state.company.email)}</p></div>
+      </div>
+      <div class="meta"><div class="title">INVOICE</div><p>${escapeHtml(state.invNo)}</p><p>Date: ${escapeHtml(state.date.replace(/-/g, "/"))}</p></div>
+    </div>
+    <div class="billto"><b>Bill To:</b> ${escapeHtml(state.billTo || "-")}</div>
+    <table class="inv"><thead><tr>${headers}</tr></thead><tbody>${rows}</tbody></table>
+    <div class="inv-foot">
+      <div class="bank"><b>Payment Info</b><br>${escapeHtml(state.payment.accNo)}<br>${escapeHtml(state.payment.accName)}<br>${escapeHtml(state.payment.bank)}</div>
+      <div class="sum">
+        <div><span>Subtotal</span><span>${fmt(amount.sub)}</span></div>
+        ${extraRows}
+        <div style="border-top:1px solid #999;margin-top:4px;padding-top:4px"><span>Total</span><span>${fmt(amount.total)}</span></div>
+        <div><span>Paid</span><span>${fmt(state.paid)}</span></div>
+        <div class="due"><span>Balance Due</span><span>${escapeHtml(state.currency)} ${fmt(amount.due)}</span></div>
+      </div>
+    </div>
+    <div class="note">Thank you for your business</div>`;
+}
+
+document.querySelectorAll(".tab[data-mode]").forEach(button => {
+  button.onclick = () => {
+    document.querySelectorAll(".tab").forEach(tab => tab.classList.remove("active"));
+    button.classList.add("active");
+    currentMode = button.dataset.mode;
+    state = freshState(currentMode);
+    document.getElementById("mainView").classList.remove("hidden");
+    document.getElementById("listView").classList.add("hidden");
+    renderEditor();
+  };
+});
+
+document.querySelector(".tab[data-tab='list']").onclick = () => {
+  document.querySelectorAll(".tab").forEach(tab => tab.classList.remove("active"));
+  document.querySelector(".tab[data-tab='list']").classList.add("active");
+  document.getElementById("mainView").classList.add("hidden");
+  document.getElementById("listView").classList.remove("hidden");
+  renderList();
+};
+
+function getAll() {
+  const invoices = JSON.parse(localStorage.getItem("ratnam_invoices") || "[]");
+  return Array.isArray(invoices) ? invoices : [];
+}
+function setAll(invoices) {
+  localStorage.setItem("ratnam_invoices", JSON.stringify(invoices));
+}
+
+document.getElementById("saveBtn").onclick = () => {
+  const invoices = getAll();
+  if (!state.id) state.id = Date.now();
+  const index = invoices.findIndex(invoice => invoice.id === state.id);
+  if (index >= 0) invoices[index] = state;
+  else invoices.push(state);
+  setAll(invoices);
+  const number = Number.parseInt(state.invNo.replace(/\D/g, ""), 10);
+  if (!Number.isNaN(number)) localStorage.setItem("ratnam_lastno", String(number));
+  alert("சேமிக்கப்பட்டது ✅");
+};
+
+document.getElementById("newBtn").onclick = () => {
+  state = freshState(currentMode);
+  renderEditor();
+};
+
+function renderList() {
+  const query = document.getElementById("search").value.toLowerCase();
+  const invoices = getAll().filter(invoice =>
+    `${invoice.invNo} ${invoice.billTo}`.toLowerCase().includes(query)
+  );
+  const box = document.getElementById("savedList");
+  box.replaceChildren();
+  if (!invoices.length) {
+    const empty = document.createElement("p");
+    empty.style.color = "#888";
+    empty.textContent = "இன்வாய்ஸ் இல்லை";
+    box.appendChild(empty);
+    return;
+  }
+  invoices.reverse().forEach(invoice => {
+    const item = document.createElement("div");
+    item.className = "list-item";
+    const summary = document.createElement("span");
+    summary.textContent = `${invoice.invNo} · ${invoice.billTo || "-"} · ${invoice.date} · ${invoice.mode === "box" ? "Box+Price" : "Bag+Weight+Price"}`;
+    const actions = document.createElement("span");
+    [
+      ["open", "திற", "btn small"],
+      ["dup", "நகல்", "btn ghost small"],
+      ["rm", "நீக்கு", "btn danger small"]
+    ].forEach(([action, label, className]) => {
+      const button = document.createElement("button");
+      button.className = className;
+      button.dataset[action] = invoice.id;
+      button.textContent = label;
+      actions.appendChild(button);
+    });
+    item.append(summary, actions);
+    box.appendChild(item);
+  });
+}
+
+document.getElementById("search").addEventListener("input", renderList);
+document.getElementById("savedList").addEventListener("click", event => {
+  const target = event.target;
+  const invoices = getAll();
+  if (target.dataset.open) {
+    const invoice = invoices.find(item => item.id == target.dataset.open);
+    if (!invoice) return;
+    state = JSON.parse(JSON.stringify(invoice));
+    currentMode = state.mode;
+    document.querySelectorAll(".tab[data-mode]").forEach(button =>
+      button.classList.toggle("active", button.dataset.mode === currentMode)
+    );
+    document.getElementById("mainView").classList.remove("hidden");
+    document.getElementById("listView").classList.add("hidden");
+    renderEditor();
+  }
+  if (target.dataset.dup) {
+    const invoice = invoices.find(item => item.id == target.dataset.dup);
+    if (!invoice) return;
+    const copy = JSON.parse(JSON.stringify(invoice));
+    copy.id = null;
+    copy.invNo = nextInvNo();
+    invoices.push(copy);
+    setAll(invoices);
+    renderList();
+  }
+  if (target.dataset.rm && confirm("நீக்கவா?")) {
+    setAll(invoices.filter(item => item.id != target.dataset.rm));
+    renderList();
+  }
+});
+
+document.getElementById("printBtn").onclick = () => window.print();
+document.getElementById("pdfBtn").onclick = () => window.print();
+document.getElementById("shareBtn").onclick = async () => {
+  const amount = totals();
+  const text = `${state.company.name}\nInvoice: ${state.invNo}\nDate: ${state.date}\nBill To: ${state.billTo}\nTotal: ${state.currency} ${fmt(amount.total)}\nBalance Due: ${state.currency} ${fmt(amount.due)}`;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: state.invNo, text });
+    } catch (error) {
+      if (error.name !== "AbortError") throw error;
+    }
+  } else {
+    await navigator.clipboard.writeText(text);
+    alert("விவரங்கள் நகலெடுக்கப்பட்டன. WhatsApp-ல் ஒட்டவும்.");
+  }
+};
+
+document.getElementById("jsonBtn").onclick = () => {
+  const blob = new Blob([JSON.stringify(getAll(), null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "ratnam_backup.json";
+  link.click();
+  URL.revokeObjectURL(url);
+};
+
+document.getElementById("restoreFile").addEventListener("change", event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const invoices = JSON.parse(reader.result);
+      if (!Array.isArray(invoices) || invoices.some(invoice =>
+        !invoice || !["box", "bag"].includes(invoice.mode) ||
+        !Array.isArray(invoice.items) || !Array.isArray(invoice.extras)
+      )) throw new Error("Invalid invoice backup");
+      setAll(invoices);
+      renderList();
+      alert("Restore முடிந்தது");
+    } catch {
+      alert("தவறான கோப்பு");
+    }
+  };
+  reader.readAsText(file);
+});
+
+renderEditor();
+</script>
+</body>
+</html>
